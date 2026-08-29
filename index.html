@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#0f0f14"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="ConfiAPP"/>
+<meta name="description" content="Busca cualquier app y analiza sus riesgos de seguridad y privacidad"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.svg"/>
+<title>ConfiAPP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"/>
+<style>
+:root{
+  --bg:#0f0f14;--bg2:#17171f;--bg3:#1e1e28;
+  --border:#ffffff10;--border2:#ffffff1a;
+  --text:#f0f0f8;--text2:#9090b0;--text3:#55556a;
+  --blue:#4488ff;--blue-bg:#4488ff12;--blue-border:#4488ff25;
+  --red:#ff4466;--red-bg:#ff44660f;--red-border:#ff446622;
+  --amber:#ffaa33;--amber-bg:#ffaa330f;--amber-border:#ffaa3322;
+  --green:#33dd88;--green-bg:#33dd880f;--green-border:#33dd8822;
+  --teal:#22ccbb;--teal-bg:#22ccbb0f;--teal-border:#22ccbb22;
+  --radius:14px;--radius-sm:10px;
+  --font:'Space Grotesk',sans-serif;
+  --safe-top:env(safe-area-inset-top);
+  --safe-bot:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100dvh;overflow-x:hidden}
+body{max-width:430px;margin:0 auto;padding-bottom:calc(24px + var(--safe-bot))}
+
+.topbar{
+  position:sticky;top:0;z-index:100;
+  background:var(--bg);border-bottom:0.5px solid var(--border);
+  padding:calc(10px + var(--safe-top)) 20px 10px;
+  display:flex;align-items:center;gap:10px;
+  backdrop-filter:blur(20px);
+}
+.t-logo{width:34px;height:34px;border-radius:10px;background:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.t-logo svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.t-name{font-size:17px;font-weight:600;letter-spacing:-.2px}
+.t-sub{font-size:11px;color:var(--text2);margin-top:1px}
+
+.main{padding:20px}
+
+.search-box{display:flex;gap:8px;margin-bottom:12px}
+.search-box input{
+  flex:1;height:44px;padding:0 14px;
+  font-family:var(--font);font-size:14px;
+  background:var(--bg2);border:0.5px solid var(--border2);
+  border-radius:var(--radius-sm);color:var(--text);outline:none;
+}
+.search-box input::placeholder{color:var(--text3)}
+.search-box input:focus{border-color:var(--blue)}
+.search-box button{
+  height:44px;padding:0 18px;
+  background:var(--blue);color:#fff;border:none;
+  border-radius:var(--radius-sm);font-family:var(--font);
+  font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;
+}
+.search-box button:disabled{opacity:.5;cursor:not-allowed}
+
+.ex-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:24px;align-items:center}
+.ex-label{font-size:11px;color:var(--text3)}
+.ex-pill{
+  font-size:12px;padding:5px 11px;border-radius:20px;
+  border:0.5px solid var(--border2);background:var(--bg2);
+  color:var(--text2);cursor:pointer;font-family:var(--font);
+}
+.ex-pill:active{background:var(--bg3)}
+
+.loading{padding:3rem 0;text-align:center}
+.spinner{width:30px;height:30px;border:2px solid var(--border2);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading p{font-size:13px;color:var(--text2)}
+
+.err-box{background:var(--red-bg);border:0.5px solid var(--red-border);border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;color:#ff8899;margin-bottom:1rem}
+
+.card{background:var(--bg2);border:0.5px solid var(--border2);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.app-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:0.5px solid var(--border)}
+.app-badge{width:50px;height:50px;border-radius:13px;background:var(--bg3);border:0.5px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:var(--text2);flex-shrink:0;letter-spacing:-.5px}
+.app-info{flex:1;min-width:0}
+.app-name{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-dev{font-size:12px;color:var(--text2);margin-top:2px}
+.score-ring{width:50px;height:50px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2.5px solid;flex-shrink:0}
+.sr-r{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+.sr-a{border-color:var(--amber);color:var(--amber);background:var(--amber-bg)}
+.sr-g{border-color:var(--green);color:var(--green);background:var(--green-bg)}
+.sr-t{border-color:var(--teal);color:var(--teal);background:var(--teal-bg)}
+.score-n{font-size:17px;font-weight:600}
+.score-l{font-size:9px;opacity:.6}
+.sec{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.risk-banner{border-radius:var(--radius-sm);padding:10px 13px;margin-bottom:14px;border:0.5px solid;font-size:13px;line-height:1.55}
+.ban-r{background:var(--red-bg);border-color:var(--red-border);color:#ff8899}
+.ban-a{background:var(--amber-bg);border-color:var(--amber-border);color:#ffcc77}
+.ban-g{background:var(--green-bg);border-color:var(--green-border);color:#77eebb}
+.ban-t{background:var(--teal-bg);border-color:var(--teal-border);color:#77ddcc}
+.ban-label{font-weight:600;margin-right:4px}
+.perm-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px}
+.pchip{font-size:11px;padding:4px 9px;border-radius:20px;border:0.5px solid}
+.pc-r{background:var(--red-bg);border-color:var(--red-border);color:#ff8899}
+.pc-a{background:var(--amber-bg);border-color:var(--amber-border);color:#ffcc77}
+.pc-g{background:var(--green-bg);border-color:var(--green-border);color:#77eebb}
+.warn-list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.wi{border-radius:var(--radius-sm);padding:10px 12px;border:0.5px solid;display:flex;gap:9px}
+.wi-r{background:var(--red-bg);border-color:var(--red-border)}
+.wi-a{background:var(--amber-bg);border-color:var(--amber-border)}
+.wi-b{background:var(--blue-bg);border-color:var(--blue-border)}
+.wi-g{background:var(--green-bg);border-color:var(--green-border)}
+.wdot{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:1px}
+.wd-r{background:var(--red);color:#000}
+.wd-a{background:var(--amber);color:#000}
+.wd-b{background:var(--blue);color:#fff}
+.wd-g{background:var(--green);color:#000}
+.wb h4{font-size:13px;font-weight:600;margin-bottom:3px}
+.wt-r{color:#ff8899}.wt-a{color:#ffcc77}.wt-b{color:#77aaff}.wt-g{color:#77eebb}
+.wb p{font-size:12px;color:var(--text2);line-height:1.55}
+.wb .fix{margin-top:5px;font-size:12px;color:var(--text);font-weight:500}
+.verdict-box{background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:13px;margin-bottom:14px}
+.verdict-lbl{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.vpulse{width:6px;height:6px;border-radius:50%;background:var(--blue);animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.2}}
+.verdict-text{font-size:13px;line-height:1.7;color:var(--text)}
+.actions{display:flex;flex-direction:column;gap:8px}
+.btn-danger{width:100%;padding:13px;border-radius:var(--radius-sm);font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer;background:var(--red);color:#000;border:none}
+.btn-danger:active{opacity:.8}
+.btn-outline{width:100%;padding:13px;border-radius:var(--radius-sm);font-family:var(--font);font-size:14px;font-weight:500;cursor:pointer;background:transparent;color:var(--text);border:0.5px solid var(--border2)}
+.btn-outline:active{background:var(--bg3)}
+
+.install-banner{
+  background:var(--blue-bg);border:0.5px solid var(--blue-border);
+  border-radius:var(--radius);padding:14px;margin-bottom:20px;display:none;
+}
+.install-banner.show{display:block}
+.ib-title{font-size:14px;font-weight:600;margin-bottom:4px}
+.ib-sub{font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.5}
+.ib-btn{width:100%;padding:11px;background:var(--blue);color:#fff;border:none;border-radius:var(--radius-sm);font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer}
+
+.empty{padding:3rem 0;text-align:center}
+.empty-icon{font-size:40px;margin-bottom:12px}
+.empty-title{font-size:15px;font-weight:500;margin-bottom:6px}
+.empty-sub{font-size:13px;color:var(--text2);line-height:1.6}
+
+.tip-box{background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:14px;font-size:13px;line-height:1.65;color:var(--text2)}
+.tip-box b{color:var(--text);font-weight:600}
+.tip-box ol{margin:8px 0 0 18px}
+.tip-box li{margin-bottom:6px}
+.note{font-size:11px;color:var(--text3);margin-top:10px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="t-logo">
+    <svg viewBox="0 0 24 24"><path d="M12 3L4 7v5c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V7l-8-4z"/></svg>
+  </div>
+  <div>
+    <div class="t-name">ConfiAPP</div>
+    <div class="t-sub">Analizador de seguridad</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="install-banner" id="install-banner">
+    <div class="ib-title">Instala ConfiAPP</div>
+    <div class="ib-sub">Agrégala a tu pantalla de inicio para acceso rápido.</div>
+    <button class="ib-btn" id="install-btn">Instalar app</button>
+  </div>
+
+  <div class="search-box">
+    <input id="q" type="text" placeholder="Busca cualquier app..." autocomplete="off" onkeydown="if(event.key==='Enter')doSearch()"/>
+    <button id="sbtn" onclick="doSearch()">Analizar</button>
+  </div>
+
+  <div class="ex-row">
+    <span class="ex-label">Prueba:</span>
+    <button class="ex-pill" onclick="qs('TikTok')">TikTok</button>
+    <button class="ex-pill" onclick="qs('WhatsApp')">WhatsApp</button>
+    <button class="ex-pill" onclick="qs('Shein')">Shein</button>
+    <button class="ex-pill" onclick="qs('Telegram')">Telegram</button>
+    <button class="ex-pill" onclick="qs('Cash App')">Cash App</button>
+    <button class="ex-pill" onclick="qs('BeReal')">BeReal</button>
+  </div>
+
+  <div id="out">
+    <div class="empty">
+      <div class="empty-icon">🛡️</div>
+      <div class="empty-title">Busca cualquier app</div>
+      <div class="empty-sub">Escribe el nombre de una app y ConfiAPP analizará sus permisos, riesgos y te dirá si es segura.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let deferredPrompt = null;
+
+const APPS = {
+  tiktok: {
+    app:"TikTok", developer:"ByteDance", initials:"TT", risk:"alto", score:86,
+    risk_summary:"Recopila muchos datos de uso, dispositivo y comportamiento para anuncios, y ha sido cuestionada por gobiernos por privacidad y control parental.",
+    permissions:[
+      {name:"Cámara",level:"a"},{name:"Micrófono",level:"a"},{name:"Ubicación",level:"r"},
+      {name:"Contactos",level:"r"},{name:"Fotos y videos",level:"a"},{name:"Seguimiento publicitario",level:"r"}
+    ],
+    warnings:[
+      {level:"r",title:"Muchísimos datos de perfil",desc:"La app aprende qué ves, cuánto tiempo, a qué hora y con qué interactúas para recomendarte contenido y anuncios.",fix:"Desactiva anuncios personalizados y limita el seguimiento en Ajustes > Privacidad."},
+      {level:"r",title:"Ubicación y contactos",desc:"Si aceptas estos permisos, puede relacionar tu cuenta con personas cercanas y lugares que visitas.",fix:"Niega ubicación y contactos. Si los necesitabas, cámbialos a «Solo al usar la app»."},
+      {level:"a",title:"Cuenta de menores",desc:"Sin supervisión, un menor puede ver contenido inadecuado o hablar con desconocidos.",fix:"Activa Modo restringido, Familia Pairing y límites de tiempo en Ajustes."},
+      {level:"a",title:"Enlaces y retos",desc:"Videos pueden llevar a páginas dudosas o retos peligrosos.",fix:"No pulses enlaces de desconocidos. Habla en casa sobre qué compartir."},
+      {level:"b",title:"Cuenta pública por defecto",desc:"Otras personas pueden ver tu perfil si no lo cambias.",fix:"Pon la cuenta en privado y revisa quién puede comentarte o enviarte mensajes."}
+    ],
+    verdict:"TikTok es muy adictiva y vive de tus datos de uso. Puedes usarla con cuenta privada, sin ubicación ni contactos, y con tiempo limitado. Si es para un menor, configura el control familiar antes de dejarla instalada."
+  },
+  whatsapp: {
+    app:"WhatsApp", developer:"Meta", initials:"WA", risk:"medio", score:48,
+    risk_summary:"Los mensajes sí van cifrados, pero Meta ve metadatos (con quién hablas y cuándo) y la copia de seguridad en la nube a veces no está cifrada.",
+    permissions:[
+      {name:"Contactos",level:"a"},{name:"Micrófono",level:"a"},{name:"Cámara",level:"a"},
+      {name:"Fotos",level:"a"},{name:"Ubicación",level:"a"}
+    ],
+    warnings:[
+      {level:"a",title:"Metadatos para Meta",desc:"El contenido del chat está cifrado, pero la empresa puede ver con quién te escribes, a qué hora y desde qué dispositivo.",fix:"Revisa Ajustes > Privacidad: última conexión, foto, info y confirmaciones de lectura."},
+      {level:"a",title:"Copia de seguridad",desc:"Si guardas el chat en Google Drive o iCloud sin cifrado extra, esa copia puede leerse fuera de WhatsApp.",fix:"Activa el cifrado de la copia de seguridad en Ajustes > Chats > Copia de seguridad."},
+      {level:"a",title:"Enlaces y archivos",desc:"Llegan muchos fraudes por mensaje: premios, paquetes o «tu cuenta se cierra».",fix:"No abras enlaces ni envíes códigos. WhatsApp nunca te pide tu código por chat."},
+      {level:"b",title:"Grupos masivos",desc:"Cualquiera con tu número puede añadirte a grupos.",fix:"Ajustes > Privacidad > Grupos > Mis contactos."},
+      {level:"g",title:"Cifrado de extremo a extremo",desc:"En chats normales, ni WhatsApp puede leer el texto o las llamadas.",fix:null}
+    ],
+    verdict:"Es razonable para hablar con familia y escuela si cuidas la privacidad y la copia de seguridad. No la uses para enviar contraseñas, fotos sensibles o datos bancarios. Signal es una alternativa más privada."
+  },
+  shein: {
+    app:"SHEIN", developer:"Roadget Business / SHEIN Group", initials:"SH", risk:"alto", score:78,
+    risk_summary:"Tienda con muchos permisos, seguimiento publicitario agresivo y historial de preocupaciones sobre datos y calidad de productos.",
+    permissions:[
+      {name:"Cámara",level:"a"},{name:"Fotos",level:"a"},{name:"Ubicación",level:"r"},
+      {name:"Contactos",level:"r"},{name:"Seguimiento",level:"r"}
+    ],
+    warnings:[
+      {level:"r",title:"Seguimiento para venderte más",desc:"Combina lo que miras, compras y a veces ubicación para anuncios dentro y fuera de la app.",fix:"Niega seguimiento y ubicación. Paga como invitado si puedes."},
+      {level:"a",title:"Datos de pago y envío",desc:"Guarda dirección, teléfono y tarjetas. Un filtrado o un phishing que imite SHEIN sería grave.",fix:"Usa una tarjeta virtual o de prepago. No guardes la tarjeta en la app."},
+      {level:"a",title:"Permisos que no necesita para comprar",desc:"Contactos o micrófono no hacen falta para pedir ropa.",fix:"Rechaza todo permiso que no sea esencial en el momento de comprar."},
+      {level:"a",title:"Apps falsas",desc:"Hay clones en archivos APK fuera de la tienda oficial.",fix:"Instálala solo desde Google Play o App Store."},
+      {level:"b",title:"Cuenta y devoluciones",desc:"Revisa políticas y correos oficiales; el soporte a veces es lento.",fix:"Guarda capturas de pedidos y usa el correo que aparece en la app oficial."}
+    ],
+    verdict:"Puedes comprar con cuidado: app oficial, pocos permisos y pago que no deje tu tarjeta principal. Si solo quieres mirar precios, mejor la web en el navegador con bloqueador de rastreo."
+  },
+  telegram: {
+    app:"Telegram", developer:"Telegram FZ-LLC", initials:"TG", risk:"medio", score:42,
+    risk_summary:"Los chats normales se guardan en la nube (Telegram puede leerlos). Solo los «chats secretos» van cifrados de extremo a extremo.",
+    permissions:[
+      {name:"Contactos",level:"a"},{name:"Cámara",level:"g"},{name:"Micrófono",level:"g"},
+      {name:"Fotos",level:"a"},{name:"Ubicación",level:"a"}
+    ],
+    warnings:[
+      {level:"a",title:"Nube sin cifrado E2E",desc:"En un chat normal, los mensajes viven en los servidores de Telegram, no solo en tu teléfono.",fix:"Usa Chat secreto para temas privados. Activa verificación en dos pasos."},
+      {level:"a",title:"Canales y bots",desc:"Hay canales y bots falsos que piden datos o archivos raros.",fix:"No inicies bots desconocidos ni envíes tu teléfono o códigos."},
+      {level:"a",title:"Nombre de usuario público",desc:"Si tienes @usuario, cualquiera puede escribirte.",fix:"Ajustes > Privacidad e informa quién puede hallarte por número o usuario."},
+      {level:"b",title:"Grupos enormes",desc:"La gente reenvía de todo, incluidos rumores y estafas.",fix:"Silencia y revisa la fuente antes de creer o reenviar."},
+      {level:"g",title:"Chats secretos",desc:"Ese modo sí cifra de punta a punta y puede autodestruir mensajes.",fix:"Ideal para datos sensibles."}
+    ],
+    verdict:"Útil y rápida, pero no trates un chat normal como privado. Para lo importante: chat secreto, 2FA y sin bots desconocidos. Signal cifra todo por defecto."
+  },
+  "cash app": {
+    app:"Cash App", developer:"Block, Inc.", initials:"CA", risk:"alto", score:74,
+    risk_summary:"Maneja dinero real. Es un blanco típico de estafas (pagos «por error», códigos y soportes falsos).",
+    permissions:[
+      {name:"Cámara",level:"a"},{name:"Contactos",level:"a"},{name:"Ubicación",level:"a"},
+      {name:"Teléfono",level:"a"}
+    ],
+    warnings:[
+      {level:"r",title:"Estafas de pago",desc:"Alguien «te paga de más» y te pide devolver, o se hace pasar por Cash App.",fix:"Nunca devuelvas un pago raro. El soporte oficial no te pide el PIN por chat."},
+      {level:"r",title:"PIN y cashtag",desc:"Si filtran tu PIN o $Cashtag, pueden vaciar el saldo.",fix:"PIN largo, no lo compartas, activa avisos de pago y no publiques tu $Cashtag."},
+      {level:"a",title:"Contactos y dinero",desc:"La app puede mostrar quién de tus contactos también la usa.",fix:"Limita quién puede pagarte: solo contactos."},
+      {level:"a",title:"App falsa",desc:"Hay APK y webs que copian el logo.",fix:"Solo Google Play / App Store. Revisa el desarrollador: Block, Inc."},
+      {level:"b",title:"No es un banco completo",desc:"El dinero no siempre tiene las mismas protecciones que una cuenta bancaria tradicional.",fix:"No dejes grandes cantidades paradas. Transfiere a tu banco."}
+    ],
+    verdict:"Úsala solo si la necesitas, con poco saldo, PIN fuerte y sin hacer caso a mensajes de «soporte». Para menores, mejor una cuenta supervisada por un adulto."
+  },
+  bereal: {
+    app:"BeReal", developer:"BeReal", initials:"BR", risk:"medio", score:51,
+    risk_summary:"Pide las dos cámaras y a menudo ubicación para probar que la foto es «real», lo que expone tu cara, casa y amigos.",
+    permissions:[
+      {name:"Cámara frontal y trasera",level:"r"},{name:"Ubicación",level:"a"},
+      {name:"Contactos",level:"a"},{name:"Fotos",level:"a"}
+    ],
+    warnings:[
+      {level:"a",title:"Foto de tu entorno",desc:"La cámara trasera puede mostrar tu habitación, colegio o dirección en el fondo.",fix:"Cuida el fondo. No hagas BeReal en sitios que no quieras mostrar."},
+      {level:"a",title:"Amigos y presión",desc:"La gente espera tu foto al momento; eso empuja a publicar sin pensar.",fix:"Puedes saltarte el día. No hace falta estar siempre disponible."},
+      {level:"a",title:"Ubicación",desc:"Si está activa, otros podrían inferir dónde estás.",fix:"Desactiva ubicación precisa."},
+      {level:"b",title:"Contactos",desc:"Sirve para encontrar amigos, no es obligatorio.",fix:"Añade personas a mano."},
+      {level:"g",title:"Menos anuncios que otras redes",desc:"El modelo es más simple que TikTok o Instagram.",fix:null}
+    ],
+    verdict:"Es más ligera que otras redes, pero la foto doble es íntima. Úsala con amigos de confianza, sin ubicación y pensando el fondo. No la necesitas para nada esencial."
+  },
+  instagram: {
+    app:"Instagram", developer:"Meta", initials:"IG", risk:"alto", score:80,
+    risk_summary:"Red de Meta con seguimiento intenso, anuncios y riesgo de contacto con desconocidos, especialmente en menores.",
+    permissions:[
+      {name:"Cámara",level:"a"},{name:"Micrófono",level:"a"},{name:"Contactos",level:"r"},
+      {name:"Ubicación",level:"a"},{name:"Seguimiento",level:"r"}
+    ],
+    warnings:[
+      {level:"r",title:"Perfil y mensajería",desc:"Cuentas extrañas pueden escribir, pedir fotos o vender cosas.",fix:"Cuenta privada. Mensajes: solo seguidores. Bloquea y reporta."},
+      {level:"r",title:"Datos para anuncios",desc:"Meta une Instagram, Facebook y webs que visitas.",fix:"Desactiva actividad fuera de Meta y anuncios personalizados."},
+      {level:"a",title:"Historias y ubicación",desc:"Una historia puede mostrar el barrio o el colegio.",fix:"Quita etiquetas de lugar. Revisa quién ve historias."},
+      {level:"a",title:"Filtros y autoestima",desc:"El feed está diseñado para retenerte mucho tiempo.",fix:"Límites de tiempo del sistema y oculta «me gusta» si te ayuda."},
+      {level:"b",title:"Cuentas profesionales",desc:"Piden más datos y muestran más métricas.",fix:"Mantén cuenta personal si no vendes nada."}
+    ],
+    verdict:"Si la usas, que sea privada, sin ubicación y con mensajes cerrados. Un menor debería tener supervisión de un adulto y tiempos claros de uso."
+  },
+  facebook: {
+    app:"Facebook", developer:"Meta", initials:"FB", risk:"alto", score:82,
+    risk_summary:"Históricamente una de las apps que más perfilan al usuario: contactos, intereses, ubicación y actividad fuera de la app.",
+    permissions:[
+      {name:"Contactos",level:"r"},{name:"Ubicación",level:"r"},{name:"Cámara",level:"a"},
+      {name:"Micrófono",level:"a"},{name:"Seguimiento",level:"r"}
+    ],
+    warnings:[
+      {level:"r",title:"Perfil publicitario enorme",desc:"Combina lo que publicas, con quién hablas y sitios web con botón de Facebook.",fix:"Revisa «Tu información de Facebook» y desactiva actividad fuera de Facebook."},
+      {level:"a",title:"Estafas en Marketplace y Messenger",desc:"Hay vendedores y soportes falsos.",fix:"No pagues por fuera. No envíes códigos."},
+      {level:"a",title:"Etiquetas y fotos antiguas",desc:"Otras personas pueden subirte sin que lo sepas.",fix:"Revisión de etiquetas activada."},
+      {level:"b",title:"Grupos",desc:"Algunos grupos piden datos personales para «verificar».",fix:"No envíes DNI ni selfies a administradores."},
+      {level:"g",title:"Controles existen",desc:"Hay menús de privacidad, aunque están escondidos.",fix:"Dedica 10 minutos a Privacidad y seguridad."}
+    ],
+    verdict:"Si no la necesitas para familia o un grupo concreto, puedes vivir sin ella. Si te quedas, recorta permisos y deja de usar Facebook para iniciar sesión en otras webs."
+  },
+  snapchat: {
+    app:"Snapchat", developer:"Snap Inc.", initials:"SC", risk:"alto", score:76,
+    risk_summary:"Las fotos «desaparecen», pero se pueden guardar. El mapa y el chat rápido facilitan contacto con desconocidos.",
+    permissions:[
+      {name:"Cámara",level:"r"},{name:"Micrófono",level:"a"},{name:"Ubicación",level:"r"},
+      {name:"Contactos",level:"a"}
+    ],
+    warnings:[
+      {level:"r",title:"Snap Map",desc:"Puede mostrar tu posición en tiempo real a amigos.",fix:"Modo Fantasma siempre, salvo un rato concreto con gente de confianza."},
+      {level:"r",title:"Capturas y reenvíos",desc:"Un snap se puede grabar con otro teléfono.",fix:"No envíes nada que te avergonzaría si se guarda."},
+      {level:"a",title:"Añadir extraños",desc:"«Añadir amigos cercanos» o enlaces de grupo meten gente que no conoces.",fix:"Solo añade a quien conoces en persona."},
+      {level:"a",title:"Notificaciones constantes",desc:"Está hecha para que entres muchas veces al día.",fix:"Límite de tiempo y silencia avisos por la noche."},
+      {level:"b",title:"My AI",desc:"El chatbot puede guardar conversaciones según la política de Snap.",fix:"No le cuentes datos personales, dirección o colegio."}
+    ],
+    verdict:"Solo con amigos reales, mapa apagado y sin fotos comprometidas. Para un menor, un adulto tiene que revisar con quién habla."
+  },
+  temu: {
+    app:"Temu", developer:"PDD Holdings", initials:"TM", risk:"alto", score:81,
+    risk_summary:"Super app de compras con seguimiento agresivo, muchos permisos y alertas de investigadores sobre privacidad.",
+    permissions:[
+      {name:"Ubicación",level:"r"},{name:"Contactos",level:"r"},{name:"Fotos",level:"a"},
+      {name:"Seguimiento",level:"r"}
+    ],
+    warnings:[
+      {level:"r",title:"Permisos excesivos",desc:"Investigaciones han señalado que pide más acceso al teléfono del que hace falta para comprar.",fix:"Niega todo lo que no sea imprescindible. Valora usar solo la web."},
+      {level:"a",title:"Precios y datos de pago",desc:"Guarda dirección y pago; hay clones fraudulentos.",fix:"Tienda oficial y tarjeta virtual."},
+      {level:"a",title:"Notificaciones de oferta",desc:"Empujan a comprar por impulso.",fix:"Desactiva notificaciones."},
+      {level:"b",title:"Calidad y envíos largos",desc:"No es un riesgo de hackeo, pero sí de decepción.",fix:"Lee reseñas recientes y guarda el pedido."},
+      {level:"g",title:"Puedes comprar sin la app",desc:"La web evita varios permisos del teléfono.",fix:"Abre temu.com en el navegador."}
+    ],
+    verdict:"El mayor riesgo no es solo el paquete, sino lo que la app puede ver en tu teléfono. Si compras, que sea por la web y con poco rastro de pago."
+  },
+  capcut: {
+    app:"CapCut", developer:"Bytedance", initials:"CC", risk:"alto", score:72,
+    risk_summary:"Editor de video del mismo grupo que TikTok: sube proyectos a la nube y comparte prácticas de datos similares.",
+    permissions:[
+      {name:"Fotos y videos",level:"a"},{name:"Micrófono",level:"a"},{name:"Cámara",level:"a"},
+      {name:"Seguimiento",level:"r"}
+    ],
+    warnings:[
+      {level:"a",title:"Proyectos en la nube",desc:"Los videos que editas pueden asociarse a una cuenta ByteDance.",fix:"No subas videos privados o de menores a la nube."},
+      {level:"a",title:"Misma empresa que TikTok",desc:"Los datos de uso pueden alimentar el mismo ecosistema.",fix:"Evita iniciar sesión con TikTok si quieres separar cuentas."},
+      {level:"b",title:"Música con copyright",desc:"Un video «listo» puede tener canción que no puedes publicar en YouTube.",fix:"Usa sonidos libres si vas a subir el video a otra plataforma."},
+      {level:"g",title:"Sirve para editar sin publicar",desc:"Puedes exportar y no compartir.",fix:"Revisa permisos de red si solo editas en local."}
+    ],
+    verdict:"Bien para editar trabajos escolares si no subes material sensible a la cuenta. Hay editores offline (como el de Google Fotos) con menos seguimiento."
+  },
+  youtube: {
+    app:"YouTube", developer:"Google", initials:"YT", risk:"medio", score:46,
+    risk_summary:"Google personaliza el feed y los anuncios. El riesgo principal para menores es el contenido y el tiempo de pantalla, no tanto un virus.",
+    permissions:[
+      {name:"Micrófono",level:"a"},{name:"Fotos",level:"g"},{name:"Seguimiento",level:"a"}
+    ],
+    warnings:[
+      {level:"a",title:"Recomendaciones sin fin",desc:"El siguiente video está pensado para que no salgas.",fix:"Usa YouTube con supervisión, historial pausado o YouTube Kids si aplica."},
+      {level:"a",title:"Datos de visualización",desc:"Google sabe qué ves para anuncios y recomendaciones.",fix:"Pausa el historial y revisa controles de anuncios en tu cuenta Google."},
+      {level:"b",title:"Comentarios",desc:"Puede haber spam y enlaces malos.",fix:"No pulses enlaces de comentarios. Desactiva comentarios en tus videos."},
+      {level:"g",title:"Modo restringido",desc:"Filtra parte del contenido adulto.",fix:"Actívalo en Ajustes de la app."}
+    ],
+    verdict:"Es una app útil para aprender si limitas tiempo y modo restringido. Una cuenta Google de menor con Family Link es más segura que una cuenta de adulto."
+  },
+  spotify: {
+    app:"Spotify", developer:"Spotify AB", initials:"SP", risk:"bajo", score:28,
+    risk_summary:"Principalmente lee tu música y dispositivo para recomendaciones. El riesgo es bajo si no le das contactos ni Facebook.",
+    permissions:[
+      {name:"Micrófono (búsqueda por voz)",level:"g"},{name:"Almacenamiento",level:"g"}
+    ],
+    warnings:[
+      {level:"b",title:"Historial de escucha",desc:"Se usa para recomendarte música y, en planes, para anuncios.",fix:"Sesión privada cuando no quieras dejar rastro en la cuenta."},
+      {level:"b",title:"Conectar Facebook",desc:"Comparte más perfil del necesario.",fix:"Entra solo con email."},
+      {level:"g",title:"No pide ubicación precisa",desc:"Para oír música no hace falta.",fix:"Niega cualquier permiso raro."}
+    ],
+    verdict:"Es de las apps de entretenimiento más razonables. Evita vincular redes sociales y listo."
+  },
+  "google maps": {
+    app:"Google Maps", developer:"Google", initials:"GM", risk:"medio", score:44,
+    risk_summary:"Necesita ubicación para funcionar bien, y Google guarda un historial de sitios si no lo apagas.",
+    permissions:[
+      {name:"Ubicación precisa",level:"a"},{name:"Búsqueda por voz",level:"g"}
+    ],
+    warnings:[
+      {level:"a",title:"Historial de ubicaciones",desc:"Puede armar un mapa de tu casa, colegio y rutina.",fix:"Desactiva el Historial de ubicaciones en tu cuenta Google."},
+      {level:"b",title:"Reseñas con nombre",desc:"Una reseña puede delatar dónde estuviste.",fix:"Publica con cuidado o usa solo la navegación."},
+      {level:"g",title:"Útil y difícil de sustituir",desc:"Para llegar a un sitio es de las mejores.",fix:"Ubicación «solo al usar la app»."}
+    ],
+    verdict:"Déjala con ubicación solo en uso y sin historial. No es una app «mala»; es una app que recuerda demasiado si se lo permites."
+  },
+  uber: {
+    app:"Uber", developer:"Uber Technologies", initials:"UB", risk:"medio", score:50,
+    risk_summary:"Pide ubicación continua durante el viaje y guarda trayectos, método de pago y teléfono.",
+    permissions:[
+      {name:"Ubicación",level:"a"},{name:"Teléfono",level:"a"},{name:"Notificaciones",level:"g"}
+    ],
+    warnings:[
+      {level:"a",title:"Ubicación en segundo plano",desc:"A veces sigue activa después del viaje.",fix:"Ubicación solo al usar la app, salvo cuando vayas en un viaje."},
+      {level:"a",title:"Datos de viajes",desc:"Queda un registro de origen y destino.",fix:"Revisa actividad de la cuenta de vez en cuando."},
+      {level:"b",title:"Conductor y pasajero",desc:"Comparte el viaje con un familiar.",fix:"Usa «Compartir estado» en cada trayecto."},
+      {level:"g",title:"No pagues fuera de la app",desc:"El cobro oficial va por la app.",fix:"Si piden pago por otro medio, cancela."}
+    ],
+    verdict:"Correcta para moverte si compartes el viaje con alguien de confianza y cierras la ubicación al terminar."
+  },
+  discord: {
+    app:"Discord", developer:"Discord Inc.", initials:"DC", risk:"medio", score:55,
+    risk_summary:"Hay servidores enormes con gente desconocida. El riesgo es social (engaños, links, presión) más que el cifrado de la app.",
+    permissions:[
+      {name:"Micrófono",level:"a"},{name:"Cámara",level:"a"},{name:"Notificaciones",level:"g"}
+    ],
+    warnings:[
+      {level:"r",title:"Mensajes privados de extraños",desc:"Alguien puede escribirte para juegos, «nitro gratis» o archivos.",fix:"Desactiva DMs de servidores. Nitro gratis es casi siempre trampa."},
+      {level:"a",title:"Archivos y .exe",desc:"Un supuesto cheat o mod puede ser malware.",fix:"No descargues nada que te manden por Discord."},
+      {level:"a",title:"Datos de cuenta",desc:"Email y teléfono si los añadiste.",fix:"2FA con app de autenticación, no solo SMS."},
+      {level:"b",title:"Pantalla compartida",desc:"Puedes mostrar notificaciones o contraseñas sin querer.",fix:"Cierra otras ventanas antes de compartir."},
+      {level:"g",title:"Servidores pequeños de amigos",desc:"Ahí el riesgo baja mucho.",fix:"Quédate en comunidades que conoces."}
+    ],
+    verdict:"Bien para un grupo de amigos o clase. Malo para aceptar invitaciones de desconocidos. 2FA y DMs cerrados son obligatorios."
+  },
+  signal: {
+    app:"Signal", developer:"Signal Foundation", initials:"SG", risk:"seguro", score:12,
+    risk_summary:"Cifrado de extremo a extremo por defecto, código abierto y sin modelo de anuncios. Es de las opciones más privadas.",
+    permissions:[
+      {name:"Contactos (opcional)",level:"g"},{name:"Micrófono",level:"g"},{name:"Cámara",level:"g"}
+    ],
+    warnings:[
+      {level:"g",title:"Cifrado real por defecto",desc:"Ni Signal puede leer tus chats.",fix:null},
+      {level:"b",title:"Necesita tu número",desc:"La cuenta se crea con teléfono.",fix:"Oculta el número a no contactos en Ajustes > Privacidad."},
+      {level:"b",title:"Tus amigos también deben usarla",desc:"Si el otro está en WhatsApp, tendrás dos apps.",fix:"Invita solo a quien quieras en privado."},
+      {level:"g",title:"Sin anuncios",desc:"No vive de vender perfiles.",fix:null}
+    ],
+    verdict:"Si buscas mensajería privada, es de las mejores. Recomendable para familia. Sigue sin enviar datos bancarios por costumbre, pero el canal es sólido."
+  },
+  "1password": {
+    app:"1Password", developer:"AgileBits", initials:"1P", risk:"seguro", score:8,
+    risk_summary:"Gestor de contraseñas serio: cifra la bóveda con una clave que la empresa no tiene.",
+    permissions:[{name:"Autocompletar",level:"g"},{name:"Cámara (códigos QR)",level:"g"}],
+    warnings:[
+      {level:"g",title:"Diseñada para no ver tus claves",desc:"La empresa no puede leer la bóveda sin tu secret key y contraseña maestra.",fix:null},
+      {level:"a",title:"La maestra es crítica",desc:"Si la olvidas y no tienes kit de emergencia, pierdes el acceso.",fix:"Guarda el kit de emergencia en papel, en casa, no en fotos del chat."},
+      {level:"b",title:"Apps falsas",desc:"Cualquier gestor famoso tiene clones.",fix:"Solo la ficha oficial del desarrollador AgileBits."}
+    ],
+    verdict:"Es de las apps más seguras que puedes instalar. Mejor que reutilizar contraseñas o guardarlas en Notas."
+  },
+  gmail: {
+    app:"Gmail", developer:"Google", initials:"GM", risk:"medio", score:38,
+    risk_summary:"El correo en sí es estándar y seguro en tránsito, pero Google analiza metadatos y el riesgo cotidiano son los phishings.",
+    permissions:[{name:"Contactos",level:"g"},{name:"Notificaciones",level:"g"}],
+    warnings:[
+      {level:"a",title:"Correos falsos",desc:"El mayor riesgo no es Gmail, son mensajes que parecen bancos o escuelas.",fix:"Mira el remitente real. Gmail nunca te pide la contraseña por email."},
+      {level:"b",title:"Una cuenta para todo",desc:"Si cae Gmail, caen YouTube, Drive y el móvil.",fix:"Verificación en dos pasos y contraseñas de aplicación."},
+      {level:"g",title:"HTTPS y filtros",desc:"El transporte está cifrado y el spam se filtra bien.",fix:null}
+    ],
+    verdict:"Correcta y necesaria para mucha gente. Protege la cuenta (2FA) más que la app en sí."
+  },
+  netflix: {
+    app:"Netflix", developer:"Netflix, Inc.", initials:"NF", risk:"bajo", score:22,
+    risk_summary:"Cuenta y perfil de visionado. No suele pedir permisos peligrosos. El riesgo es compartir contraseña y perfiles sin PIN.",
+    permissions:[{name:"Fotos (solo para perfil, opcional)",level:"g"}],
+    warnings:[
+      {level:"b",title:"Perfiles sin PIN",desc:"Un menor puede entrar al perfil de un adulto.",fix:"PIN en perfiles y usa el perfil infantil."},
+      {level:"b",title:"Contraseña compartida",desc:"Si la envías por chat, otros pueden cambiar el email.",fix:"No la mandes por WhatsApp. Usa perfiles oficiales."},
+      {level:"g",title:"Pocos permisos",desc:"No necesita contactos ni ubicación.",fix:null}
+    ],
+    verdict:"Bajo riesgo de privacidad. Configura perfiles infantiles y listo."
+  },
+  roblox: {
+    app:"Roblox", developer:"Roblox Corporation", initials:"RB", risk:"alto", score:70,
+    risk_summary:"Plataforma con chat entre jugadores y juegos hechos por usuarios. El riesgo principal es el contacto y las compras dentro del juego.",
+    permissions:[{name:"Micrófono",level:"a"},{name:"Cámara",level:"a"},{name:"Contactos",level:"a"}],
+    warnings:[
+      {level:"r",title:"Chat con desconocidos",desc:"En muchos juegos escribe gente que no conoces.",fix:"Cuenta con restricciones de menor, chat limitado y supervisión."},
+      {level:"a",title:"Robux y tarjetas",desc:"Presión para gastar o «dar Robux» a cambio de algo.",fix:"Compras con confirmación de adulto. Nadie regala Robux de verdad."},
+      {level:"a",title:"Enlaces fuera de Roblox",desc:"Te pueden mandar a webs que roban la cuenta.",fix:"Nunca pongas la contraseña en otra página."},
+      {level:"b",title:"Micrófono",desc:"No hace falta para la mayoría de juegos.",fix:"Niega micrófono."}
+    ],
+    verdict:"Solo con cuenta configurada por un adulto, chat cerrado y sin micrófono. No es un virus; el peligro es la gente dentro."
+  },
+  minecraft: {
+    app:"Minecraft", developer:"Mojang / Microsoft", initials:"MC", risk:"bajo", score:26,
+    risk_summary:"El juego local es seguro. El riesgo aparece en servidores online, Realms y chats de extraños.",
+    permissions:[{name:"Micrófono (Realms/chat)",level:"a"},{name:"Almacenamiento",level:"g"}],
+    warnings:[
+      {level:"a",title:"Servidores de terceros",desc:"Algunos piden «launcher» o archivos raros.",fix:"Juega oficial (Microsoft/Mojang). Nada de .exe de desconocidos."},
+      {level:"b",title:"Chat en servidores",desc:"Puede haber gente tóxica o enlaces.",fix:"Servidores privados de amigos o chat desactivado."},
+      {level:"g",title:"Modo local",desc:"Un mundo en tu consola o PC sin internet es muy seguro.",fix:null}
+    ],
+    verdict:"Excelente juego si se queda en mundos de amigos o locales. Evita launchers pirata, que sí son un riesgo real."
+  },
+  twitch: {
+    app:"Twitch", developer:"Amazon / Twitch", initials:"TW", risk:"medio", score:47,
+    risk_summary:"Chat en vivo masivo y enlaces. La app de Amazon no es especialmente invasiva, pero el chat sí es ruidoso.",
+    permissions:[{name:"Micrófono",level:"g"},{name:"Cámara",level:"g"}],
+    warnings:[
+      {level:"a",title:"Enlaces en el chat",desc:"Sorteos falsos y «bits gratis».",fix:"No pulses enlaces de desconocidos."},
+      {level:"b",title:"Datos de Amazon",desc:"La cuenta puede ligarse al ecosistema Amazon.",fix:"Revisa privacidad de la cuenta Twitch."},
+      {level:"g",title:"Puedes solo ver",desc:"No hace falta hablar ni donar.",fix:"Cuenta con chat limitado si molesta."}
+    ],
+    verdict:"Bien para ver streams. El riesgo está en el chat, no tanto en los permisos."
+  },
+  reddit: {
+    app:"Reddit", developer:"Reddit, Inc.", initials:"RD", risk:"medio", score:45,
+    risk_summary:"Comunidades muy distintas: unas son educativas y otras tóxicas. La app rastrea intereses para el feed.",
+    permissions:[{name:"Fotos",level:"g"}],
+    warnings:[
+      {level:"a",title:"Contenido sin filtro",desc:"Según a qué subreddit entres, el material cambia por completo.",fix:"Usa cuenta con filtro NSFW y no sigas comunidades dudosas."},
+      {level:"b",title:"Usuario permanente",desc:"Lo que publicas queda años.",fix:"No pongas nombre real, cara ni colegio."},
+      {level:"g",title:"Se puede leer sin cuenta",desc:"Para aprender, a veces no hace falta registrarse.",fix:null}
+    ],
+    verdict:"Útil para aficiones concretas. Crea un alias y no mezcles tu vida real. No es adecuada sin filtros para un menor."
+  },
+  x: {
+    app:"X (Twitter)", developer:"X Corp.", initials:"X", risk:"alto", score:73,
+    risk_summary:"Red pública por defecto: cualquiera puede ver, responder y mandar mensajes. Hay mucho spam y enlaces peligrosos.",
+    permissions:[{name:"Cámara",level:"a"},{name:"Ubicación",level:"a"},{name:"Contactos",level:"r"}],
+    warnings:[
+      {level:"r",title:"Mensajes y estafas",desc:"Cuentas que imitan soporte, premios o inversiones.",fix:"Nadie de X te va a pedir códigos. Bloquea y reporta."},
+      {level:"a",title:"Cuenta pública",desc:"Tus posts salen en buscadores.",fix:"Protege las publicaciones si solo quieres amigos."},
+      {level:"a",title:"Enlaces acortados",desc:"No se ve el destino.",fix:"No abras links de temas de dinero o «verifica tu cuenta»."},
+      {level:"b",title:"Contactos",desc:"Sirve para sugerir gente, no para usar X.",fix:"Niega contactos."}
+    ],
+    verdict:"Ambiente ruidoso y público. Si la usas, cuenta protegida, sin contactos y sin pulsar enlaces de DMs."
+  },
+  twitter: null, // alias handled below
+  kick: {
+    app:"Kick", developer:"Kick Streaming", initials:"KK", risk:"medio", score:52,
+    risk_summary:"Streaming con chat similar a Twitch. Menos controles maduros y más contenido sin filtro según el canal.",
+    permissions:[{name:"Micrófono",level:"g"},{name:"Cámara",level:"g"}],
+    warnings:[
+      {level:"a",title:"Chat y enlaces",desc:"Mismas estafas de sorteos que en otras plataformas en vivo.",fix:"No pulses enlaces del chat."},
+      {level:"a",title:"Edad de algunos canales",desc:"Hay streams que no son para menores.",fix:"Un adulto debe elegir qué canales se siguen."},
+      {level:"b",title:"Cuenta y pagos",desc:"Suscripciones y propinas.",fix:"Sin tarjeta guardada en un teléfono compartido."}
+    ],
+    verdict:"Parecida a Twitch en riesgos sociales. Mejor no dejarla abierta a un menor sin supervisión."
+  },
+  zoom: {
+    app:"Zoom", developer:"Zoom Video Communications", initials:"ZM", risk:"bajo", score:30,
+    risk_summary:"Videollamadas de escuela o trabajo. El riesgo es entrar a salas sin contraseña y dejar cámara o micro abiertos.",
+    permissions:[{name:"Cámara",level:"a"},{name:"Micrófono",level:"a"}],
+    warnings:[
+      {level:"a",title:"Enlaces de reunión",desc:"Si el ID es público y sin clave, entra cualquiera.",fix:"Sala con contraseña y sala de espera."},
+      {level:"b",title:"Fondo y escritorio",desc:"Al compartir pantalla se ve el resto de apps.",fix:"Cierra pestañas y usa fondo virtual."},
+      {level:"g",title:"Uso escolar habitual",desc:"Es una herramienta conocida por colegios.",fix:"Cámara solo cuando haga falta."}
+    ],
+    verdict:"Segura si la reunión tiene clave y no compartes el enlace en redes. Cierra micro y cámara al terminar."
+  },
+  "google meet": {
+    app:"Google Meet", developer:"Google", initials:"ME", risk:"bajo", score:24,
+    risk_summary:"Va con la cuenta Google. Riesgo bajo si no reenvías el enlace de la clase.",
+    permissions:[{name:"Cámara",level:"a"},{name:"Micrófono",level:"a"}],
+    warnings:[
+      {level:"b",title:"Enlace de la clase",desc:"Si lo publicas, pueden colarse.",fix:"Solo compártelo por el aula virtual oficial."},
+      {level:"g",title:"Integrada en Classroom",desc:"Cómoda para escuela.",fix:"Usa la cuenta del colegio, no una personal si te lo piden."}
+    ],
+    verdict:"Adecuada para clase. Cuidado con el enlace y con lo que se ve detrás de ti."
+  },
+  classroom: {
+    app:"Google Classroom", developer:"Google", initials:"GC", risk:"bajo", score:18,
+    risk_summary:"Herramienta escolar. El riesgo es usar una cuenta personal o compartir tareas de otros.",
+    permissions:[{name:"Cuenta Google",level:"g"}],
+    warnings:[
+      {level:"b",title:"Cuenta correcta",desc:"Mezclar la personal con la del cole complica la privacidad.",fix:"Entra con la cuenta que te dio el centro."},
+      {level:"g",title:"Hecha para escuela",desc:"No es una red social.",fix:null}
+    ],
+    verdict:"De las apps más razonables. Sigue las normas del colegio y no subas fotos de compañeros sin permiso."
+  },
+  "google classroom": null,
+  fortnite: {
+    app:"Fortnite", developer:"Epic Games", initials:"FN", risk:"medio", score:49,
+    risk_summary:"Juego online con chat de voz y compras. El cliente oficial es legítimo; el peligro son cuentas, V-Bucks falsos y voice chat.",
+    permissions:[{name:"Micrófono",level:"a"}],
+    warnings:[
+      {level:"a",title:"Chat de voz",desc:"Escuchas y te oyen jugadores aleatorios.",fix:"Desactívalo o habla solo en grupo de amigos."},
+      {level:"a",title:"V-Bucks gratis",desc:"Webs y videos que «regalan» monedas roban la cuenta.",fix:"Solo compra en Epic / la tienda oficial."},
+      {level:"b",title:"Tiempo de juego",desc:"Partidas largas y temporada que empuja a entrar cada día.",fix:"Límites de tiempo del sistema."}
+    ],
+    verdict:"El juego oficial no es malware. Configura privacidad de Epic, sin voz con extraños y sin webs de regalos."
+  },
+  chatgpt: {
+    app:"ChatGPT", developer:"OpenAI", initials:"GPT", risk:"medio", score:40,
+    risk_summary:"Lo que escribes puede usarse para mejorar el servicio según la configuración. Nunca pegues contraseñas ni datos escolares privados.",
+    permissions:[{name:"Micrófono (voz)",level:"g"},{name:"Fotos",level:"a"}],
+    warnings:[
+      {level:"a",title:"Texto que envías",desc:"Un chat no es un diario privado cifrado como Signal.",fix:"Desactiva «mejorar el modelo con mis datos» si existe la opción. No pegues claves."},
+      {level:"a",title:"Tareas y copiar",desc:"Usarla para hacer toda la tarea impide aprender y puede romper normas del cole.",fix:"Pide explicaciones, no el trabajo entero."},
+      {level:"b",title:"Cuentas y edad",desc:"Revisa si la app permite tu edad y si un adulto debe crear la cuenta.",fix:"Cuenta con supervisión si eres menor."},
+      {level:"g",title:"No accede sola a tu teléfono",desc:"No lee WhatsApp ni fotos salvo que se las mandes.",fix:null}
+    ],
+    verdict:"Útil para explicar temas si no le das datos personales. No es un lugar para contraseñas, fotos de documentos ni secretos de otras personas."
+  },
+  grok: {
+    app:"Grok", developer:"xAI", initials:"GK", risk:"medio", score:38,
+    risk_summary:"Asistente de IA. El riesgo es lo que tú le pegas (datos personales) y la cuenta asociada, no un virus.",
+    permissions:[{name:"Micrófono",level:"g"},{name:"Fotos",level:"a"}],
+    warnings:[
+      {level:"a",title:"No le des secretos",desc:"Trátalo como un cuaderno que no es 100% privado.",fix:"Nada de contraseñas, DNI ni dirección."},
+      {level:"b",title:"Cuenta",desc:"Puede ir ligada a X u otra cuenta.",fix:"Revisa qué datos tiene el perfil."},
+      {level:"g",title:"No instala cosas en tu móvil",desc:"El peligro no es el APK oficial, es el contenido que compartes.",fix:null}
+    ],
+    verdict:"Bien para preguntas y deberes guiados. Mal sitio para datos íntimos o bancarios."
+  },
+  capi: null
+};
+
+APPS.twitter = APPS.x;
+APPS["google classroom"] = APPS.classroom;
+APPS.ig = APPS.instagram;
+APPS.fb = APPS.facebook;
+APPS.wa = APPS.whatsapp;
+APPS.yt = APPS.youtube;
+APPS["cashapp"] = APPS["cash app"];
+APPS.cashapp = APPS["cash app"];
+APPS.maps = APPS["google maps"];
+APPS.meet = APPS["google meet"];
+
+const CATEGORIES = [
+  {keys:["bank","banco","bbva","santander","paypal","bizum","wallet","binance","crypto","coinbase","nubank","mercado pago","mercadopago","revolut","n26"],
+   cat:"finanzas", risk:"alto", score:76,
+   summary:"App que mueve dinero o tarjetas. El mayor peligro son las imitaciones y que te pidan códigos por chat.",
+   perms:[{name:"Cámara",level:"a"},{name:"Contactos",level:"a"},{name:"Ubicación",level:"a"}],
+   extraTitle:"Dinero real"},
+  {keys:["vpn","proxy","unlocker","ultrasurf"],
+   cat:"vpn", risk:"alto", score:80,
+   summary:"Muchas VPN gratis venden tu tráfico o instalan publicidad agresiva. Una VPN no te hace invisible.",
+   perms:[{name:"VPN / conexión",level:"r"},{name:"Ubicación",level:"a"}],
+   extraTitle:"Tráfico de red"},
+  {keys:["cleaner","booster","battery doctor","antivirus free","speed booster","cache"],
+   cat:"utilidad dudosa", risk:"alto", score:84,
+   summary:"Las apps que «aceleran» o «limpian» el móvil suelen pedir permisos de administrador y mostrar anuncios o malware.",
+   perms:[{name:"Administrador del dispositivo",level:"r"},{name:"Todos los archivos",level:"r"}],
+   extraTitle:"Permisos de administrador"},
+  {keys:["dating","tinder","bumble","grindr","happn","cita"],
+   cat:"citas", risk:"alto", score:75,
+   summary:"Apps para conocer gente: ubicación, fotos y chat con desconocidos.",
+   perms:[{name:"Ubicación",level:"r"},{name:"Fotos",level:"a"},{name:"Cámara",level:"a"}],
+   extraTitle:"Contacto con extraños"},
+  {keys:["shop","tienda","amazon","aliexpress","ebay","wish","store","mercado libre","mercadolibre"],
+   cat:"compras", risk:"medio", score:58,
+   summary:"Guardan dirección y pago. El riesgo sube si instalas la app desde fuera de la tienda oficial.",
+   perms:[{name:"Ubicación",level:"a"},{name:"Fotos",level:"g"},{name:"Notificaciones",level:"g"}],
+   extraTitle:"Datos de envío y pago"},
+  {keys:["game","juego","games","io ",".io"],
+   cat:"juego", risk:"medio", score:50,
+   summary:"Muchos juegos gratis viven de anuncios, datos de dispositivo y compras dentro de la app.",
+   perms:[{name:"Identificador de publicidad",level:"a"},{name:"Internet",level:"g"}],
+   extraTitle:"Anuncios y compras"},
+  {keys:["chat","message","messenger","sms","kik","line"],
+   cat:"mensajería", risk:"medio", score:52,
+   summary:"Depende de si cifra de verdad y de con quién hablas. Los permisos de contactos son habituales.",
+   perms:[{name:"Contactos",level:"a"},{name:"Micrófono",level:"a"},{name:"Cámara",level:"a"}],
+   extraTitle:"Contactos y archivos"},
+  {keys:["social","photo","foto","reels","shorts","status"],
+   cat:"social", risk:"alto", score:72,
+   summary:"Las redes sociales perfilan lo que ves y facilitan que extraños te escriban.",
+   perms:[{name:"Cámara",level:"a"},{name:"Contactos",level:"r"},{name:"Ubicación",level:"a"}],
+   extraTitle:"Perfil público y seguimiento"}
+];
+
+function norm(s){
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+
+function initialsOf(name){
+  const p = name.trim().split(/\s+/).filter(Boolean);
+  if(!p.length) return "??";
+  if(p.length===1) return p[0].slice(0,2).toUpperCase();
+  return (p[0][0]+p[1][0]).toUpperCase();
+}
+
+function esc(s){
+  return String(s??"").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));
+}
+
+function findApp(q){
+  const n = norm(q);
+  if(!n) return null;
+  if(APPS[n]) return {...APPS[n], known:true};
+  for(const [k,v] of Object.entries(APPS)){
+    if(!v) continue;
+    if(n===k || n.includes(k) || k.includes(n) || norm(v.app).includes(n) || n.includes(norm(v.app))){
+      return {...v, known:true};
+    }
+  }
+  return buildGeneric(q, n);
+}
+
+function buildGeneric(original, n){
+  let hit = null;
+  for(const c of CATEGORIES){
+    if(c.keys.some(k => n.includes(k))){ hit = c; break; }
+  }
+  const pretty = original.trim().replace(/\s+/g," ");
+  if(hit){
+    return {
+      app: pretty, developer: "Desarrollador no verificado en el catálogo",
+      initials: initialsOf(pretty), risk: hit.risk, score: hit.score, known:false,
+      risk_summary: hit.summary,
+      permissions: hit.perms,
+      warnings: genericWarnings(pretty, hit),
+      verdict: `No está en el catálogo detallado de ConfiAPP, pero el nombre encaja con una app de ${hit.cat}. Trata los permisos con sospecha, instálala solo desde Google Play o App Store y no le des acceso a contactos ni ubicación si no es imprescindible. Este análisis es orientativo.`
+    };
+  }
+  return {
+    app: pretty, developer: "No identificado",
+    initials: initialsOf(pretty), risk:"medio", score:50, known:false,
+    risk_summary:"No tenemos una ficha concreta de esta app. Aplicamos reglas generales de privacidad: pocos permisos, tienda oficial y nada de archivos APK raros.",
+    permissions:[
+      {name:"Internet",level:"g"},{name:"Notificaciones",level:"g"},
+      {name:"Cámara (si la pide)",level:"a"},{name:"Ubicación (si la pide)",level:"a"}
+    ],
+    warnings:[
+      {level:"a",title:"Confirma el desarrollador",desc:"Hay clones que copian el nombre de apps famosas para robar cuentas.",fix:"En Play Store / App Store mira descargas, reseñas y el nombre exacto de la empresa."},
+      {level:"a",title:"Permisos al instalar",desc:"Si pide contactos, SMS, llamadas o administrador, es una señal de alarma salvo que sea el teléfono o el banco oficial.",fix:"Pulsa «Denegar» en todo lo que no uses en ese momento."},
+      {level:"a",title:"Nada de APK por Telegram o webs",desc:"Esa es la vía más común de malware en Android.",fix:"Solo tiendas oficiales."},
+      {level:"b",title:"Cuenta y correo",desc:"Un registro con «entrar con Google/Facebook» comparte más datos.",fix:"Usa email y una contraseña única."},
+      {level:"g",title:"Revisa en unos días",desc:"Si la app pide cosas raras después de una actualización, revócalo.",fix:"Ajustes del sistema > Aplicaciones > Permisos."}
+    ],
+    verdict:`«${pretty}» no está en la base local. Úsala solo si sale en la tienda oficial, con permisos mínimos. Si mueve dinero, fotos de menores o datos del colegio, pide a un adulto que la revise conmigo otra vez o en la ficha de Play Store / App Store.`
+  };
+}
+
+function genericWarnings(name, hit){
+  const common = [
+    {level:"a",title:"Instala solo la oficial",desc:`Busca «${name}» en Google Play o App Store y comprueba el desarrollador. Las copias son habituales.`,fix:"Evita APK, links de TikTok y archivos de chats."},
+    {level:"a",title:"Niegan permisos de más",desc:"Ubicación precisa, contactos y micrófono casi nunca hacen falta al abrir la app por primera vez.",fix:"Denegar y conceder luego solo si una función concreta lo exige."},
+    {level:"b",title:"Notificaciones y cuenta",desc:"Muchas apps te empujan a registrarte con redes sociales.",fix:"Cuenta con email propio y avisos desactivados si no aportan."}
+  ];
+  if(hit.cat==="finanzas"){
+    common.unshift({level:"r",title:hit.extraTitle,desc:"Nadie del «soporte» te va a pedir el PIN, SMS o una captura de tu clave.",fix:"Habla solo por la app oficial o el teléfono del reverso de tu tarjeta."});
+  } else if(hit.cat==="vpn" || hit.cat==="utilidad dudosa"){
+    common.unshift({level:"r",title:hit.extraTitle,desc:"Este tipo de app pide un control del teléfono que no deberías dar a desconocidos.",fix:"Desinstálala si no la publicó una empresa conocida. Una VPN de pago reputada es distinta a un «booster» gratis."});
+  } else if(hit.cat==="social" || hit.cat==="citas"){
+    common.unshift({level:"r",title:hit.extraTitle,desc:"El riesgo más serio es la gente, no el icono de la app: no envíes fotos sensibles ni tu dirección.",fix:"Perfil cerrado y sin ubicación en tiempo real."});
+  }
+  return common.slice(0,6);
+}
+
+function qs(name){ document.getElementById('q').value=name; doSearch(); }
+
+function doSearch(){
+  const q = document.getElementById('q').value.trim();
+  if(!q) return;
+  const btn = document.getElementById('sbtn');
+  btn.disabled = true;
+  document.getElementById('out').innerHTML = `<div class="loading"><div class="spinner"></div><p>Analizando "${esc(q)}"...</p></div>`;
+
+  setTimeout(()=>{
+    try{
+      const app = findApp(q);
+      renderResult(app);
+    }catch(e){
+      document.getElementById('out').innerHTML = `<div class="err-box">No se pudo analizar. Intenta de nuevo con el nombre de la app.</div>`;
+    }
+    btn.disabled = false;
+  }, 550);
+}
+
+function renderResult(a){
+  const rl = {alto:'ALTO',medio:'MEDIO',bajo:'BAJO',seguro:'SEGURO'};
+  const sc = a.score>=70?'sr-r':a.score>=40?'sr-a':a.score>=15?'sr-g':'sr-t';
+  const bc = {alto:'ban-r',medio:'ban-a',bajo:'ban-g',seguro:'ban-t'}[a.risk]||'ban-a';
+  const wc = {r:'wi-r',a:'wi-a',b:'wi-b',g:'wi-g'};
+  const dc = {r:'wd-r',a:'wd-a',b:'wd-b',g:'wd-g'};
+  const ds = {r:'!',a:'!',b:'i',g:'✓'};
+  const tc = {r:'wt-r',a:'wt-a',b:'wt-b',g:'wt-g'};
+  const pc = {r:'pc-r',a:'pc-a',g:'pc-g'};
+  const hasRisk = a.risk==='alto'||a.risk==='medio';
+
+  document.getElementById('out').innerHTML = `
+    <div class="card">
+      <div class="app-row">
+        <div class="app-badge">${esc(a.initials||'??')}</div>
+        <div class="app-info">
+          <div class="app-name">${esc(a.app)}</div>
+          <div class="app-dev">${esc(a.developer)}</div>
+        </div>
+        <div class="score-ring ${sc}">
+          <span class="score-n">${esc(a.score)}</span>
+          <span class="score-l">riesgo</span>
+        </div>
+      </div>
+
+      <div class="sec">Por qué esta clasificación</div>
+      <div class="risk-banner ${bc}">
+        <span class="ban-label">${esc(rl[a.risk]||a.risk)} —</span>${esc(a.risk_summary)}
+      </div>
+
+      ${a.permissions?.length?`
+      <div class="sec">Permisos que suele solicitar</div>
+      <div class="perm-row">
+        ${a.permissions.map(p=>`<span class="pchip ${pc[p.level]||'pc-g'}">${esc(p.name)}</span>`).join('')}
+      </div>`:''}
+
+      <div class="sec">Advertencias de seguridad</div>
+      <div class="warn-list">
+        ${(a.warnings||[]).map(w=>`
+          <div class="wi ${wc[w.level]||'wi-b'}">
+            <div class="wdot ${dc[w.level]||'wd-b'}">${ds[w.level]||'i'}</div>
+            <div class="wb">
+              <h4 class="${tc[w.level]||'wt-b'}">${esc(w.title)}</h4>
+              <p>${esc(w.desc)}</p>
+              ${w.fix?`<p class="fix">→ ${esc(w.fix)}</p>`:''}
+            </div>
+          </div>`).join('')}
+      </div>
+
+      <div class="sec">Veredicto</div>
+      <div class="verdict-box">
+        <div class="verdict-lbl"><div class="vpulse"></div>${a.known?'Ficha local':'Análisis orientativo'}</div>
+        <p class="verdict-text">${esc(a.verdict)}</p>
+      </div>
+
+      <div class="actions">
+        ${hasRisk?`<button class="btn-danger" onclick="showTips('uninstall','${esc(a.app)}')">Cómo salir de ${esc(a.app)}</button>`:''}
+        <button class="btn-outline" onclick="showTips('perms','${esc(a.app)}')">Revocar permisos</button>
+        <button class="btn-outline" onclick="showTips('safer','${esc(a.app)}')">Usarla con más cuidado</button>
+      </div>
+    </div>
+    <p class="note">Análisis orientativo según prácticas públicas conocidas. No sustituye la ficha de Play Store / App Store ni el criterio de un adulto. ConfiAPP no envía el nombre de la app a ningún servidor.</p>`;
+}
+
+function showTips(kind, name){
+  const n = esc(name);
+  let html = "";
+  if(kind==="uninstall"){
+    html = `<div class="card"><div class="sec">Salir de ${n}</div>
+      <div class="tip-box">
+        <b>Android</b>
+        <ol>
+          <li>Ajustes → Aplicaciones → ${n} → Desinstalar.</li>
+          <li>Si no sale Desinstalar, puede ser de sistema: Desactivar.</li>
+          <li>Ajustes → Cuentas y cierra la sesión de esa app si existe.</li>
+        </ol>
+        <b style="display:block;margin-top:10px">iPhone</b>
+        <ol>
+          <li>Mantén pulsado el icono → Eliminar app.</li>
+          <li>Ajustes → [tu nombre] → desconecta la cuenta si estaba con Apple.</li>
+        </ol>
+        <p style="margin-top:10px">Después busca una alternativa más privada (por ejemplo Signal frente a un chat dudoso) o usa la web en el navegador, que suele pedir menos permisos.</p>
+      </div>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn-outline" onclick="document.getElementById('q').focus()">Cerrar</button>
+      </div>
+    </div>`;
+  } else if(kind==="perms"){
+    html = `<div class="card"><div class="sec">Revocar permisos de ${n}</div>
+      <div class="tip-box">
+        <b>Android</b>
+        <ol>
+          <li>Ajustes → Aplicaciones → ${n} → Permisos.</li>
+          <li>Ubicación: No permitir, o «Solo al usar la app».</li>
+          <li>Contactos, micrófono, cámara y SMS: Denegar si no los usas hoy.</li>
+          <li>Ajustes → Privacidad → Anuncios: restablece el ID de publicidad.</li>
+        </ol>
+        <b style="display:block;margin-top:10px">iPhone</b>
+        <ol>
+          <li>Ajustes → Privacidad y seguridad.</li>
+          <li>Revisa Ubicación, Cámara, Micrófono, Contactos y Fotos.</li>
+          <li>Entra en ${n} y deja en «Ninguna» o «Preguntar» lo que no necesites.</li>
+          <li>Ajustes → ${n} → Rastrea → pedirle que no rastree.</li>
+        </ol>
+      </div>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn-outline" onclick="document.getElementById('q').focus()">Cerrar</button>
+      </div>
+    </div>`;
+  } else {
+    html = `<div class="card"><div class="sec">Usar ${n} con más cuidado</div>
+      <div class="tip-box">
+        <ol>
+          <li>Cuenta privada o con el menor número de datos (sin fecha de nacimiento pública, sin colegio, sin casa).</li>
+          <li>No aceptes seguidores ni chats de gente que no conoces en persona.</li>
+          <li>Activa el bloqueo del teléfono y, si la app lo tiene, el de la propia cuenta (2FA).</li>
+          <li>Nada de contraseñas, fotos de documentos ni códigos SMS por el chat de la app.</li>
+          <li>Pon un límite de tiempo en Bienestar digital (Android) o Tiempo de uso (iPhone).</li>
+          <li>Si eres menor, enseña la app a un adulto de confianza y decidid juntos los permisos.</li>
+        </ol>
+      </div>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn-outline" onclick="document.getElementById('q').focus()">Cerrar</button>
+      </div>
+    </div>`;
+  }
+  document.getElementById('out').insertAdjacentHTML('afterbegin', html);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+window.addEventListener('beforeinstallprompt', e=>{
+  e.preventDefault(); deferredPrompt=e;
+  document.getElementById('install-banner').classList.add('show');
+});
+document.getElementById('install-btn').addEventListener('click', async ()=>{
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const {outcome} = await deferredPrompt.userChoice;
+  if(outcome==='accepted') document.getElementById('install-banner').classList.remove('show');
+  deferredPrompt=null;
+});
+window.addEventListener('appinstalled',()=>{
+  document.getElementById('install-banner').classList.remove('show');
+});
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
