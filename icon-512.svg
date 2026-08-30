@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="108" fill="#0f0f14"/>
+  <rect x="42" y="42" width="428" height="428" rx="80" fill="#17171f"/>
+  <path d="M256 118 L138 170 L138 266 C138 341 192 405 256 426 C320 405 374 341 374 266 L374 170 Z" fill="#4488ff" opacity="0.2" stroke="#4488ff" stroke-width="8"/>
+  <path d="M214 256 L240 282 L304 218" stroke="#4488ff" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="256" y="474" font-size="36" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#4488ff" letter-spacing="4">ConfiAPP</text>
+</svg>
